@@ -588,7 +588,6 @@ def generate_daily_note(payload: dict,
             resp = client.messages.create(
                 model="claude-haiku-4-5",
                 max_tokens=300,
-                temperature=0.6,
                 system=SYSTEM_PROMPT,
                 messages=[{"role": "user", "content": user_message}],
             )
@@ -885,7 +884,6 @@ def generate_latest_vibe(videos: list[dict],
             resp = client.messages.create(
                 model="claude-haiku-4-5",
                 max_tokens=220,
-                temperature=0.6,
                 system=(LATEST_VIBE_PROMPT
                         + ("\n\n" + extra_guidance if extra_guidance else "")),
                 messages=[{"role": "user", "content": user_message}],
@@ -1161,7 +1159,6 @@ def generate_trends_30d_vibe(trends_payload: dict,
             resp = client.messages.create(
                 model="claude-haiku-4-5",
                 max_tokens=240,
-                temperature=0.6,
                 system=TRENDS_30D_VIBE_PROMPT,
                 messages=[{"role": "user", "content": user_message}],
             )
@@ -1398,7 +1395,6 @@ def generate_season_vibe(channels: list[dict],
             resp = client.messages.create(
                 model="claude-haiku-4-5",
                 max_tokens=260,
-                temperature=0.6,
                 system=SEASON_VIBE_PROMPT,
                 messages=[{"role": "user", "content": user_message}],
             )
@@ -1596,7 +1592,6 @@ def generate_season_top_vibe(top_videos: list[dict],
             resp = client.messages.create(
                 model="claude-haiku-4-5",
                 max_tokens=260,
-                temperature=0.6,
                 system=SEASON_TOP_VIBE_PROMPT,
                 messages=[{"role": "user", "content": user_message}],
             )

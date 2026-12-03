@@ -375,7 +375,6 @@ def generate_profile_sentence(channel: dict, profile: dict, log=print) -> str | 
             resp = client.messages.create(
                 model="claude-haiku-4-5",
                 max_tokens=120,
-                temperature=0.75,  # higher than other AI notes — we want variety across 60+ clubs
                 system=PROFILE_SENTENCE_PROMPT,
                 messages=[{"role": "user",
                            "content": json.dumps(payload, ensure_ascii=False)}],
