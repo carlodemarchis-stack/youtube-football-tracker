@@ -218,6 +218,14 @@ else:
 _cached_row = _cached_dc_read(db, "trends_30d", _scope_key)
 _cached_payload = (_cached_row or {}).get("payload") if _cached_row else None
 USE_CACHE = bool(_cached_payload and _cached_payload.get("dates"))
+if USE_CACHE:
+    # Draw exactly the cache's own 30 days. The cache is rebuilt nightly
+    # (~23:30 CET) with a window ending the day before it ran; recomputing
+    # the window from "now" put one extra, not-yet-computed day at the end
+    # for most of each day, drawn as a false 0.
+    window_dates = list(_cached_payload["dates"])
+    start_d = date.fromisoformat(window_dates[0])
+    end_d = date.fromisoformat(window_dates[-1]) + timedelta(days=1)  # exclusive
 
 # These names are consumed by chart code below; populated either from
 # the cached payload or from the live loaders (cache-miss fallback).
