@@ -402,35 +402,30 @@ class Database:
         """All videos with published_at >= since (minimal columns).
         Used by daily cron to decide which videos to snapshot.
 
-        Keyset-paginated by `id` (NOT offset). Offset pagination made each
-        deep page re-scan and skip `offset` rows of the 188K-row videos
-        table; the last pages ballooned (measured: ~0.2s shallow → ~4s at
-        offset 11K) and intermittently crossed the Postgres statement
-        timeout (57014) under the 22:15 UTC load peak — which silently
-        aborted the whole video-snapshot step and left the Daily Recap
-        empty (seen Jun 11 & 13). Keyset uses the primary-key index and
-        is O(page_size) regardless of depth, so every page stays flat."""
+        Fetched one UTC day at a time. A single `published_at >= since`
+        query keyset-paged by `id` made Postgres walk the primary-key
+        index across the whole (300K+ row) videos table to find each
+        page of recent rows, and from late Nov 2026 it crossed the 57014
+        statement timeout most nights — the snapshot step then wrote 0
+        video snapshots and views-gained charts showed 0 for those days.
+        A one-day range stays on the published_at index (≈500 rows/day);
+        _fetch_all still keyset-pages within the day."""
+        from datetime import date as _date, timedelta as _td
         if since is None:
             from src.channels import DEFAULT_SEASON_START as _ds
             since = _ds
+        day = _date.fromisoformat(since[:10])
+        last = datetime.now(timezone.utc).date() + _td(days=1)
         all_rows: list[dict] = []
-        page_size = 1000
-        last_id = ""
-        while True:
-            q = (
+        while day <= last:
+            nxt = day + _td(days=1)
+            all_rows.extend(_fetch_all(
                 self.client.table("videos")
                 .select("id,youtube_video_id,channel_id,published_at")
-                .gte("published_at", since)
-                .order("id")
-                .limit(page_size)
-            )
-            if last_id:
-                q = q.gt("id", last_id)
-            batch = q.execute().data or []
-            all_rows.extend(batch)
-            if len(batch) < page_size:
-                break
-            last_id = batch[-1]["id"]
+                .gte("published_at", day.isoformat())
+                .lt("published_at", nxt.isoformat())
+            ))
+            day = nxt
         return all_rows
 
     def get_all_video_rows(self) -> list[dict]:
